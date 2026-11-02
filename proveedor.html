@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare - Dashboard del Proveedor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        petPrimary: '#0F172A',
+                        petSecondary: '#1E293B',
+                        petAccent: '#10B981',
+                        petAccentHover: '#059669',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .transition-all-custom {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-100 flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-white bg-slate-950">
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- HEADER & NAVBAR PROVEEDOR -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Portal Indicator -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-user-doctor"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg font-extrabold text-white tracking-tight">Pet<span class="text-emerald-400">Care</span></span>
+                        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full uppercase ml-2">Portal Proveedor</span>
+                    </div>
+                </div>
+
+                <!-- Profile Info & Switch Status -->
+                <div class="flex items-center gap-4">
+                    <!-- Selector de Estado de Disponibilidad -->
+                    <div class="relative inline-block text-left">
+                        <select id="provider-status-select" onchange="changeAvailabilityStatus(this.value)" class="bg-slate-800 text-xs font-semibold text-emerald-400 border border-slate-700 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                            <option value="ONLINE">🟢 Disponible / En Línea</option>
+                            <option value="BUSY">🟡 En Consulta / En Servicio</option>
+                            <option value="OFFLINE">🔴 Fuera de Servicio</option>
+                        </select>
+                    </div>
+
+                    <!-- Perfil Proveedor -->
+                    <div class="flex items-center gap-3 border-l border-slate-800 pl-4">
+                        <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=120&q=80" alt="Dr. Alejandro Silva" class="w-9 h-9 rounded-xl object-cover border border-emerald-500/40">
+                        <div class="hidden sm:block">
+                            <span class="text-xs font-bold text-white block leading-none">Dr. Alejandro Silva</span>
+                            <span class="text-[10px] text-slate-400">Clínica VetSalud & Servicios</span>
+                        </div>
+                        <button onclick="window.location.href='login.html'" class="px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                            <i class="fa-solid fa fa-sign-out text-emerald-400 mr-1"></i> Cerrar Sesión
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- METRICAS DEL DÍA -->
+    <section class="bg-slate-900 border-b border-slate-800 py-6 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium block">Citas Programadas</span>
+                        <span id="metric-total" class="text-2xl font-black text-white">0</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium block">Solicitudes Pendientes</span>
+                        <span id="metric-pending" class="text-2xl font-black text-amber-400">0</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium block">Pacientes Atendidos</span>
+                        <span id="metric-completed" class="text-2xl font-black text-emerald-400">0</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium block">Reputación Verificada</span>
+                        <span class="text-2xl font-black text-amber-400 flex items-center gap-1">
+                            4.9 <span class="text-xs text-slate-400 font-normal">(142)</span>
+                        </span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-400/10 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- CONTROLES Y FILTROS -->
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-emerald-400"></i> Recepción Operativa de Solicitudes
+                </h2>
+            </div>
+
+            <!-- Filtros de Estado -->
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <button onclick="filterAppointments('ALL')" id="filter-btn-ALL" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer">
+                    Todas
+                </button>
+                <button onclick="filterAppointments('Pendiente')" id="filter-btn-Pendiente" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    Pendientes
+                </button>
+                <button onclick="filterAppointments('Confirmada')" id="filter-btn-Confirmada" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    Confirmadas
+                </button>
+                <button onclick="filterAppointments('En curso')" id="filter-btn-En curso" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    En Curso
+                </button>
+                <button onclick="filterAppointments('Finalizada')" id="filter-btn-Finalizada" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    Finalizadas
+                </button>
+                <button onclick="filterAppointments('Cancelada')" id="filter-btn-Cancelada" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    Canceladas
+                </button>
+            </div>
+        </div>
+
+        <!-- LISTA / GRID DE CITAS -->
+        <div id="appointments-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Renderizado dinámico -->
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-500 text-xs border-t border-slate-800 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center sm:flex sm:justify-between sm:text-left">
+            <span>PetCare — Dashboard para Proveedores</span>
+            <span class="block sm:inline mt-2 sm:mt-0 font-mono text-slate-400">Copyright - Todos los derechos reservados</span>
+        </div>
+    </footer>
+
+
+    <!-- ==================== MODALES ==================== -->
+
+    <!-- MODAL: FICHA MÉDICA Y COMPORTAMENTAL (CONTEXTUAL METADATA) -->
+    <div id="modal-pet-record" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden my-8 transform transition-all">
+            
+            <!-- Header Modal -->
+            <div class="bg-slate-950 p-6 border-b border-slate-800 flex justify-between items-start">
+                <div class="flex items-center gap-4">
+                    <div id="record-species-avatar" class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-3xl text-emerald-400">
+                        🐶
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-emerald-500/20 text-emerald-400 text-[10px] font-mono px-2 py-0.5 rounded border border-emerald-500/30 uppercase">Expediente Clínico Unificado</span>
+                        </div>
+                        <h3 id="record-pet-name" class="text-2xl font-black text-white mt-0.5">Nombre Mascotas</h3>
+                        <p id="record-pet-subtitle" class="text-xs text-slate-400">Raza • Edad • Peso</p>
+                    </div>
+                </div>
+                <button onclick="closePetRecordModal()" class="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+
+                <!-- PROPIETARIO Y CITA VINCULADA -->
+                <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Propietario / Cliente:</span>
+                        <span id="record-owner-name" class="font-bold text-white text-sm block mt-0.5">Juan Pérez</span>
+                        <span id="record-owner-contact" class="text-slate-400 text-[11px]"><i class="fa-solid fa-phone text-emerald-400 mr-1"></i>+57 300 123 4567</span>
+                    </div>
+                    <div class="sm:border-l sm:border-slate-700 sm:pl-4">
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Detalles de la Cita:</span>
+                        <span id="record-appointment-info" class="font-bold text-emerald-400 text-sm block mt-0.5">25 Oct • 10:30 AM</span>
+                        <span id="record-service-type" class="text-slate-300 text-[11px]">Consulta General</span>
+                    </div>
+                </div>
+
+                <!-- ALERTAS CRÍTICAS DE SALUD -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-heart-pulse text-rose-500"></i> Alertas Clínicas y Alergias
+                    </h4>
+                    <div id="record-health-alert" class="bg-rose-950/40 border border-rose-800/80 rounded-2xl p-4 text-rose-200 text-xs">
+                        <!-- Carga dinámica -->
+                    </div>
+                </div>
+
+                <!-- GRID: CONDUCTA Y MANEJO -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Nivel de Sociabilidad -->
+                    <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/60 space-y-2">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block flex items-center gap-1">
+                            <i class="fa-solid fa-users text-amber-400"></i> Sociabilidad y Temperamento
+                        </span>
+                        <span id="record-sociability" class="inline-block bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg text-xs font-bold">
+                            Media
+                        </span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">
+                            Evaluación reportada por el propietario en el perfil dinámico unificado.
+                        </p>
+                    </div>
+
+                    <!-- Requerimientos Especiales -->
+                    <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/60 space-y-2">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block flex items-center gap-1">
+                            <i class="fa-solid fa-hand-holding-hand text-blue-400"></i> Manejo y Requerimientos
+                        </span>
+                        <p id="record-requirements" class="text-xs text-slate-200 italic">
+                            Sin observaciones específicas.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- HISTORIAL / NOTAS PREVIAS REGISTRADAS -->
+                <div class="space-y-2 border-t border-slate-800 pt-4">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Historial de Notas Post-Servicio
+                    </h4>
+                    <div id="record-notes-history" class="space-y-2">
+                        <!-- Historial dinámico -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="bg-slate-950 p-4 border-t border-slate-800 flex justify-between items-center">
+                <button onclick="closePetRecordModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+                    Cerrar Expediente
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL: REGISTRO DE NOTAS / POST-SERVICIO -->
+    <div id="modal-post-service" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden my-8">
+            <div class="bg-slate-950 p-6 border-b border-slate-800 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-file-medical"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Registro de Sesión Post-Servicio</h3>
+                </div>
+                <button onclick="closePostServiceModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="post-service-form" onsubmit="savePostServiceNote(event)" class="p-6 space-y-4">
+                <input type="hidden" id="post-appointment-id">
+
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 text-xs">
+                    <span class="text-slate-400 block">Paciente:</span>
+                    <span id="post-patient-name" class="font-bold text-emerald-400 text-sm">Max</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Diagnóstico / Observación Clínica u Operativa</label>
+                    <textarea id="post-clinical-notes" rows="3" required placeholder="Ej. Paciente respondió adecuadamente al examen. Sin anomalías en palpitación. Vacuna rabia aplicada." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Observaciones Comportamentales de la Sesión</label>
+                    <textarea id="post-behavioral-notes" rows="2" placeholder="Ej. Presentó ansiedad leve al inicio, calmado tras 5 minutos. Buen comportamiento con otros animales." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Recomendación para el Propietario</label>
+                    <input type="text" id="post-recommendations" placeholder="Ej. Reposo por 24 horas y mantener hidratación." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                    <button type="button" onclick="closePostServiceModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-medium hover:bg-slate-800">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20">Finalizar & Guardar Notas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // BASE DE DATOS MOCK DEL PROVEEDOR
+        // ==========================================
+        let mockAppointments = [
+            {
+                id: 'APP-101',
+                ownerName: 'Laura Gómez',
+                ownerContact: '+57 311 456 7890',
+                pet: {
+                    id: 'PET-88',
+                    name: 'Rocky',
+                    species: 'Perro',
+                    breed: 'Beagle',
+                    age: 4,
+                    weight: 14.2,
+                    healthAlerts: 'Sensibilidad cutánea, soplo cardíaco grado I leve. Sensible a la penicilina.',
+                    sociability: 'Alta (Muy amigable)',
+                    requirements: 'Usar arnés de pecho para paseos por tendencia a tirar de la correa. Recompensar con premios blandos.',
+                    vaccinesUpToDate: true
+                },
+                service: 'Consulta Veterinaria General',
+                date: '2026-11-02',
+                time: '09:00 AM',
+                status: 'Pendiente', // Pendiente, Confirmada, En curso, Finalizada, Cancelada
+                price: 45,
+                notesHistory: [
+                    { date: '2026-05-10', text: 'Limpieza dental preventiva realizada. Sin complicaciones.' }
+                ]
+            },
+            {
+                id: 'APP-102',
+                ownerName: 'Carlos Ruiz',
+                ownerContact: '+57 300 987 6543',
+                pet: {
+                    id: 'PET-92',
+                    name: 'Luna',
+                    species: 'Gato',
+                    breed: 'Siamés',
+                    age: 2,
+                    weight: 4.1,
+                    healthAlerts: 'Intolerancia severa a proteínas de salmón.',
+                    sociability: 'Baja (Nervioso / Reactivo)',
+                    requirements: 'Transportín cubierto con manta oscura. Evitar contacto visual directo inmediato para reducir ansiedad.',
+                    vaccinesUpToDate: true
+                },
+                service: 'Perfil Lipídico & Examen Clínico',
+                date: '2026-11-02',
+                time: '10:30 AM',
+                status: 'Confirmada',
+                price: 60,
+                notesHistory: []
+            },
+            {
+                id: 'APP-103',
+                ownerName: 'Mariana Silva',
+                ownerContact: '+57 320 111 2233',
+                pet: {
+                    id: 'PET-104',
+                    name: 'Thor',
+                    species: 'Perro',
+                    breed: 'Rottweiler',
+                    age: 5,
+                    weight: 42.0,
+                    healthAlerts: 'Displasia de cadera leve en extremidad posterior derecha.',
+                    sociability: 'Media (Macho Dominante)',
+                    requirements: 'Uso obligatorio de bozal de canasta en sala de espera. Manejo por un solo profesional.',
+                    vaccinesUpToDate: true
+                },
+                service: 'Paseo de Rehabilitación Física',
+                date: '2026-11-02',
+                time: '02:00 PM',
+                status: 'En curso',
+                price: 35,
+                notesHistory: [
+                    { date: '2026-10-15', text: 'Respondió bien a hidroterapia. Mantener caminatas cortas.' }
+                ]
+            },
+            {
+                id: 'APP-104',
+                ownerName: 'Andrés Castro',
+                ownerContact: '+57 315 777 8899',
+                pet: {
+                    id: 'PET-55',
+                    name: 'Milo',
+                    species: 'Gato',
+                    breed: 'Persa',
+                    age: 6,
+                    weight: 5.0,
+                    healthAlerts: 'Ninguna registrada.',
+                    sociability: 'Alta (Tranquilo)',
+                    requirements: 'Ninguno especial.',
+                    vaccinesUpToDate: true
+                },
+                service: 'Corte de Uñas & Higiene',
+                date: '2026-11-01',
+                time: '11:00 AM',
+                status: 'Finalizada',
+                price: 30,
+                notesHistory: [
+                    { date: '2026-11-01', text: 'Sesión completada exitosamente. Corte de uñas y cepillado sin estrés.' }
+                ]
+            }
+        ];
+
+        let currentFilter = 'ALL';
+
+        // ==========================================
+        // INICIALIZACIÓN
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAppointments();
+            updateMetrics();
+        });
+
+        // ==========================================
+        // RENDERING & GESTIÓN DE CITAS
+        // ==========================================
+        function filterAppointments(filter) {
+            currentFilter = filter;
+            
+            // Estilos botones de filtro
+            ['ALL', 'Pendiente', 'Confirmada', 'En curso', 'Finalizada'].forEach(f => {
+                const btn = document.getElementById(`filter-btn-${f}`);
+                if (btn) {
+                    if (f === filter) {
+                        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer';
+                    } else {
+                        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                    }
+                }
+            });
+
+            renderAppointments();
+        }
+
+        function renderAppointments() {
+            const container = document.getElementById('appointments-container');
+
+            let filtered = mockAppointments.filter(app => {
+                if (currentFilter === 'ALL') return true;
+                return app.status === currentFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-slate-900 rounded-2xl p-12 text-center border border-slate-800">
+                        <i class="fa-solid fa-folder-open text-4xl text-slate-700 mb-3"></i>
+                        <h3 class="text-base font-bold text-slate-300">No hay citas en esta categoría</h3>
+                        <p class="text-xs text-slate-500 mt-1">Selecciona otro filtro para visualizar las solicitudes entrantes.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(app => {
+                const badgeStatus = getStatusBadge(app.status);
+                const isCat = app.pet.species === 'Gato';
+
+                return `
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 hover:border-slate-700 transition-all-custom flex flex-col justify-between space-y-4">
+                        <div>
+                            <!-- Header de la tarjeta -->
+                            <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+                                <div>
+                                    <h3 class="font-bold text-white text-base">${app.service}</h3>
+                                    <span class="text-xs text-emerald-400 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${app.date} • ${app.time}</span>
+                                </div>
+                                ${badgeStatus}
+                            </div>
+
+                            <!-- Paciente & Cliente -->
+                            <div class="py-3 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl">
+                                        ${isCat ? '🐱' : '🐶'}
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-white text-sm block leading-tight">${app.pet.name}</span>
+                                        <span class="text-xs text-slate-400">${app.pet.breed} • ${app.pet.weight} kg</span>
+                                    </div>
+                                </div>
+                                <button onclick="openPetRecordModal('${app.id}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5" title="Ver Expediente Médico y Comportamental">
+                                    <i class="fa-solid fa-notes-medical"></i> Expediente
+                                </button>
+                            </div>
+
+                            <!-- Preview Alerta Clínica -->
+                            <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-[11px] space-y-1">
+                                <div class="flex items-center justify-between text-slate-400">
+                                    <span class="font-bold uppercase text-[9px] text-rose-400 flex items-center gap-1">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> Alerta Contextual:
+                                    </span>
+                                    <span class="text-[10px] text-slate-500">Propietario: ${app.ownerName}</span>
+                                </div>
+                                <p class="text-slate-300 font-medium truncate">${app.pet.healthAlerts || 'Sin alertas de salud'}</p>
+                            </div>
+                        </div>
+
+                        <!-- Acciones según Estado -->
+                        <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                            <span class="text-sm font-black text-white">$${app.price}.000</span>
+                            
+                            <div class="flex items-center gap-2">
+                                ${renderActionButtons(app)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Pendiente':
+                    return `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Pendiente</span>`;
+                case 'Confirmada':
+                    return `<span class="bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Confirmada</span>`;
+                case 'En curso':
+                    return `<span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">En Curso</span>`;
+                case 'Finalizada':
+                    return `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Finalizada</span>`;
+                default:
+                    return `<span class="bg-slate-800 text-slate-400 text-[10px] font-bold px-2 py-0.5 rounded">${status}</span>`;
+            }
+        }
+
+        function renderActionButtons(app) {
+            if (app.status === 'Pendiente') {
+                return `
+                    <button onclick="updateAppointmentStatus('${app.id}', 'Confirmada')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                        Aceptar
+                    </button>
+                    <button onclick="updateAppointmentStatus('${app.id}', 'Cancelada')" class="bg-slate-800 hover:bg-rose-900/50 text-rose-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                        Rechazar
+                    </button>
+                `;
+            } else if (app.status === 'Confirmada') {
+                return `
+                    <button onclick="updateAppointmentStatus('${app.id}', 'En curso')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                        Iniciar Servicio
+                    </button>
+                `;
+            } else if (app.status === 'En curso') {
+                return `
+                    <button onclick="openPostServiceModal('${app.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1">
+                        <i class="fa-solid fa-check"></i> Finalizar & Reportar
+                    </button>
+                `;
+            } else if (app.status === 'Finalizada') {
+                return `
+                    <span class="text-[11px] text-emerald-400 font-semibold"><i class="fa-solid fa-file-circle-check"></i> Completada</span>
+                `;
+            }
+            return '';
+        }
+
+        function updateAppointmentStatus(appId, newStatus) {
+            const app = mockAppointments.find(a => a.id === appId);
+            if (app) {
+                app.status = newStatus;
+                showToast(`Cita ${appId} actualizada a estado: ${newStatus}`, 'success');
+                renderAppointments();
+                updateMetrics();
+            }
+        }
+
+        function updateMetrics() {
+            document.getElementById('metric-total').innerText = mockAppointments.length;
+            document.getElementById('metric-pending').innerText = mockAppointments.filter(a => a.status === 'Pendiente').length;
+            document.getElementById('metric-completed').innerText = mockAppointments.filter(a => a.status === 'Finalizada').length;
+        }
+
+        function changeAvailabilityStatus(status) {
+            if (status === 'ONLINE') {
+                showToast("Estado actualizado: Disponible para recibir citas 24/7", "success");
+            } else if (status === 'BUSY') {
+                showToast("Estado actualizado: En Consulta / Ocupado", "warning");
+            } else {
+                showToast("Estado actualizado: Fuera de Servicio", "info");
+            }
+        }
+
+        // ==========================================
+        // MODAL: FICHA MÉDICA CONTEXTUAL
+        // ==========================================
+        function openPetRecordModal(appId) {
+            const app = mockAppointments.find(a => a.id === appId);
+            if (!app) return;
+
+            const pet = app.pet;
+            document.getElementById('record-species-avatar').innerText = pet.species === 'Gato' ? '🐱' : '🐶';
+            document.getElementById('record-pet-id').innerText = `ID: ${pet.id}`;
+            document.getElementById('record-pet-name').innerText = pet.name;
+            document.getElementById('record-pet-subtitle').innerText = `${pet.species} • ${pet.breed} • ${pet.age} años • ${pet.weight} kg`;
+
+            document.getElementById('record-owner-name').innerText = app.ownerName;
+            document.getElementById('record-owner-contact').innerHTML = `<i class="fa-solid fa-phone text-emerald-400 mr-1"></i>${app.ownerContact}`;
+            document.getElementById('record-appointment-info').innerText = `${app.date} • ${app.time}`;
+            document.getElementById('record-service-type').innerText = app.service;
+
+            // Alerta de Salud
+            document.getElementById('record-health-alert').innerHTML = `
+                <span class="font-bold block text-rose-400 uppercase text-[10px] mb-1">Alertas Registradas:</span>
+                ${pet.healthAlerts || 'Sin contraindicaciones médicas registradas.'}
+            `;
+
+            // Sociabilidad & Requerimientos
+            document.getElementById('record-sociability').innerText = pet.sociability;
+            document.getElementById('record-requirements').innerText = pet.requirements || 'Sin observaciones especiales para el manejo.';
+
+            // Historial de notas
+            const historyContainer = document.getElementById('record-notes-history');
+            if (!app.notesHistory || app.notesHistory.length === 0) {
+                historyContainer.innerHTML = `<p class="text-xs text-slate-500 italic">No hay registros previos de consultas anteriores.</p>`;
+            } else {
+                historyContainer.innerHTML = app.notesHistory.map(note => `
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
+                        <span class="text-[10px] text-emerald-400 font-mono block">${note.date}</span>
+                        <p class="text-slate-300 mt-0.5">${note.text}</p>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('modal-pet-record').classList.remove('hidden');
+        }
+
+        function closePetRecordModal() {
+            document.getElementById('modal-pet-record').classList.add('hidden');
+        }
+
+
+        // ==========================================
+        // MODAL: REPORTE POST-SERVICIO / NOTAS
+        // ==========================================
+        function openPostServiceModal(appId) {
+            const app = mockAppointments.find(a => a.id === appId);
+            if (!app) return;
+
+            document.getElementById('post-appointment-id').value = appId;
+            document.getElementById('post-patient-name').innerText = `${app.pet.name} (${app.pet.species} - ${app.ownerName})`;
+            document.getElementById('post-clinical-notes').value = '';
+            document.getElementById('post-behavioral-notes').value = '';
+            document.getElementById('post-recommendations').value = '';
+
+            document.getElementById('modal-post-service').classList.remove('hidden');
+        }
+
+        function closePostServiceModal() {
+            document.getElementById('modal-post-service').classList.add('hidden');
+        }
+
+        function savePostServiceNote(event) {
+            event.preventDefault();
+
+            const appId = document.getElementById('post-appointment-id').value;
+            const app = mockAppointments.find(a => a.id === appId);
+
+            if (app) {
+                const clinical = document.getElementById('post-clinical-notes').value;
+                const behavioral = document.getElementById('post-behavioral-notes').value;
+                const recommendations = document.getElementById('post-recommendations').value;
+
+                const fullNoteText = `[Clínica]: ${clinical} | [Conducta]: ${behavioral || 'Normal'} | [Rec]: ${recommendations || 'Ninguna'}`;
+
+                // Agregar al historial de notas
+                app.notesHistory.push({
+                    date: new Date().toISOString().split('T')[0],
+                    text: fullNoteText
+                });
+
+                // Cambiar estado a Finalizada
+                app.status = 'Finalizada';
+
+                showToast(`Servicio finalizado y notas añadidas a la ficha de ${app.pet.name}`, 'success');
+                closePostServiceModal();
+                renderAppointments();
+                updateMetrics();
+            }
+        }
+
+
+        // ==========================================
+        // TOAST NOTIFICATIONS
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgColor = 'bg-slate-800 text-white border-slate-700';
+            let icon = 'fa-info-circle text-emerald-400';
+
+            if (type === 'success') {
+                bgColor = 'bg-emerald-600 text-slate-950 border-emerald-400';
+                icon = 'fa-circle-check';
+            } else if (type === 'warning') {
+                bgColor = 'bg-amber-500 text-slate-950 border-amber-300';
+                icon = 'fa-triangle-exclamation';
+            }
+
+            toast.className = `${bgColor} px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2.5 pointer-events-auto transition-all transform translate-y-2 opacity-0 duration-300 border max-w-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i> <span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
