@@ -626,10 +626,11 @@
 
             container.innerHTML = allBaseSlots.map(slot => {
                 // Validación anti-concurrencia: verificar si ya existe cita para este proveedor, fecha y hora
-                const isBooked = appointmentsData.some(app => 
-                    app.providerId === provider.id && 
-                    app.date === selectedDate && 
-                    app.time === slot
+                const isBooked = appointmentsData.some(app =>
+                    app.providerId === provider.id &&
+                    app.date === selectedDate &&
+                    app.time === slot &&
+                    app.status !== 'Cancelada'
                 );
 
                 const isSelected = currentBookingState.selectedSlot === slot;
@@ -709,13 +710,19 @@
                 createdAt: new Date().toLocaleTimeString()
             };
 
-            appointmentsData.push(newAppointment);
+            const result = PetCareDB.createAppointment(newAppointment);
 
+            if (!result.ok) {
+                showToast(result.error || "¡Conflicto de reserva! Este horario ya fue reservado.", "error");
+                appointmentsData = PetCareDB.getAppointments();
+                renderTimeSlots();
+                return;
+            }
+
+            appointmentsData = PetCareDB.getAppointments();
             closeBookingModal();
             updateStats();
             showToast(`¡Reserva confirmada con exito para ${pet.name}!`, "success");
-
-            // Refrescar vista
             applyFilters();
         }
 

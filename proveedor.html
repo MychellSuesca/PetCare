@@ -158,9 +158,6 @@
                 <button onclick="filterAppointments('ALL')" id="filter-btn-ALL" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer">
                     Todas
                 </button>
-                <button onclick="filterAppointments('Pendiente')" id="filter-btn-Pendiente" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
-                    Pendientes
-                </button>
                 <button onclick="filterAppointments('Confirmada')" id="filter-btn-Confirmada" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
                     Confirmadas
                 </button>
@@ -345,7 +342,16 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        const mockAppointments = PetCareDB.getAppointments();
+        let mockAppointments = PetCareDB.getAppointments()
+            .map(app => ({
+                ...app,
+                pet: app.pet || app.petData,
+                service: app.service || `${app.providerSpecialty} — ${app.notes || 'Servicio agendado'}`,
+                ownerName: app.ownerName || 'Propietario en Sesión',
+                ownerContact: app.ownerContact || 'Registrado en PetCare',
+                notesHistory: app.notesHistory || []
+            }))
+            .filter(app => app.pet);
 
         let currentFilter = 'ALL';
 
@@ -399,7 +405,8 @@
 
             container.innerHTML = filtered.map(app => {
                 const badgeStatus = getStatusBadge(app.status);
-                const isCat = app.pet.species === 'Gato';
+                const pet = app.pet || app.petData || {};
+                const isCat = pet.species === 'Gato';
 
                 return `
                     <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 hover:border-slate-700 transition-all-custom flex flex-col justify-between space-y-4">
@@ -420,8 +427,8 @@
                                         ${isCat ? '🐱' : '🐶'}
                                     </div>
                                     <div>
-                                        <span class="font-bold text-white text-sm block leading-tight">${app.pet.name}</span>
-                                        <span class="text-xs text-slate-400">${app.pet.breed} • ${app.pet.weight} kg</span>
+                                        <span class="font-bold text-white text-sm block leading-tight">${pet.name || 'Mascota'}</span>
+                                        <span class="text-xs text-slate-400">${pet.breed || ''} • ${pet.weight ?? ''} kg</span>
                                     </div>
                                 </div>
                                 <button onclick="openPetRecordModal('${app.id}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5" title="Ver Expediente Médico y Comportamental">
@@ -435,16 +442,16 @@
                                     <span class="font-bold uppercase text-[9px] text-rose-400 flex items-center gap-1">
                                         <i class="fa-solid fa-triangle-exclamation"></i> Alerta Contextual:
                                     </span>
-                                    <span class="text-[10px] text-slate-500">Propietario: ${app.ownerName}</span>
+                                    <span class="text-[10px] text-slate-500">Propietario: ${app.ownerName || 'Propietario'}</span>
                                 </div>
-                                <p class="text-slate-300 font-medium truncate">${app.pet.healthAlerts || 'Sin alertas de salud'}</p>
+                                <p class="text-slate-300 font-medium truncate">${pet.healthAlerts || 'Sin alertas de salud'}</p>
                             </div>
                         </div>
 
                         <!-- Acciones según Estado -->
                         <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
                             <span class="text-sm font-black text-white">$${app.price}.000</span>
-                            
+
                             <div class="flex items-center gap-2">
                                 ${renderActionButtons(app)}
                             </div>
@@ -453,7 +460,6 @@
                 `;
             }).join('');
         }
-
         function getStatusBadge(status) {
             switch (status) {
                 case 'Pendiente':
@@ -464,43 +470,82 @@
                     return `<span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">En Curso</span>`;
                 case 'Finalizada':
                     return `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Finalizada</span>`;
+                case 'Cancelada':
+                 return `<span class="bg-rose-500/10 text-rose-400 border border-rose-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Cancelada</span>`;
                 default:
                     return `<span class="bg-slate-800 text-slate-400 text-[10px] font-bold px-2 py-0.5 rounded">${status}</span>`;
             }
         }
 
         function renderActionButtons(app) {
-            if (app.status === 'Pendiente') {
+            const status = (app.status || '').toLowerCase();
+
+            if (status === 'pendiente') {
                 return `
                     <button onclick="updateAppointmentStatus('${app.id}', 'Confirmada')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
                         Aceptar
                     </button>
-                    <button onclick="updateAppointmentStatus('${app.id}', 'Cancelada')" class="bg-slate-800 hover:bg-rose-900/50 text-rose-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
-                        Rechazar
+                    <button onclick="cancelAppointment('${app.id}')" class="bg-slate-800 hover:bg-rose-900/50 text-rose-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                        Cancelar
                     </button>
                 `;
-            } else if (app.status === 'Confirmada') {
+            }
+        
+            if (status === 'confirmada') {
                 return `
+                    <button onclick="cancelAppointment('${app.id}')" class="bg-slate-800 hover:bg-rose-900/50 text-rose-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                        Cancelar
+                    </button>
                     <button onclick="updateAppointmentStatus('${app.id}', 'En curso')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer">
                         Iniciar Servicio
                     </button>
                 `;
-            } else if (app.status === 'En curso') {
+            }
+        
+            if (status === 'en curso') {
                 return `
                     <button onclick="openPostServiceModal('${app.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1">
                         <i class="fa-solid fa-check"></i> Finalizar & Reportar
                     </button>
                 `;
-            } else if (app.status === 'Finalizada') {
+            }
+        
+            if (status === 'finalizada') {
                 return `
                     <span class="text-[11px] text-emerald-400 font-semibold"><i class="fa-solid fa-file-circle-check"></i> Completada</span>
                 `;
             }
+        
+            if (status === 'cancelada') {
+                return `
+                    <span class="text-[11px] text-rose-400 font-semibold"><i class="fa-solid fa-ban"></i> Cancelada</span>
+                `;
+            }
+        
             return '';
+        }
+
+
+        function cancelAppointment(appId) {
+            if (!confirm('¿Seguro que deseas cancelar esta agenda? El horario quedará disponible nuevamente.')) {
+                return;
+            }
+        updateAppointmentStatus(appId, 'Cancelada');
         }
 
         function updateAppointmentStatus(appId, newStatus) {
             const app = mockAppointments.find(a => a.id === appId);
+            if (!app) return;
+
+            const pet = app.pet || app.petData || {};
+            const petName = pet.name || 'Mascota';
+            const petSpecies = pet.species || 'Sin especie';
+            const ownerName = app.ownerName || 'Propietario en Sesión';
+
+            document.getElementById('post-appointment-id').value = appId;
+            document.getElementById('post-patient-name').innerText = `${petName} (${petSpecies} - ${ownerName})`;
+            document.getElementById('post-clinical-notes').value = '';
+            document.getElementById('post-behavioral-notes').value = '';
             if (app) {
                 app.status = newStatus;
                 PetCareDB.updateAppointmentStatus(appId, newStatus);
