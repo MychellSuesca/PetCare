@@ -837,8 +837,7 @@
             };
 
             if (petId) {
-                const index = petsData.findIndex(p => p.id === petId);
-                petsData[index] = PetCareDB.upsertPet(petPayload);
+                petsData = PetCareDB.upsertPet(petPayload);
                 showToast("Ficha médica actualizada correctamente.", "success");
             } else {
                 petsData = PetCareDB.upsertPet(petPayload);
