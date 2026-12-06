@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PetCare - Plataforma Digital Inteligente para Mascotas</title>
+    <script src="storage.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -359,121 +360,10 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        // ==========================================
-        // BASE DE DATOS MOCK & ESTADO DE LA APLICACIÓN
-        // ==========================================
-
-        // 1. Proveedores con especialidad, ubicación (km), precio y reseñas verificadas
-        let providersData = [
-            {
-                id: 'prov-1',
-                name: 'Dr. Alejandro Silva - Clínica VetSalud',
-                specialty: 'Veterinaria',
-                distanceKm: 1.8,
-                rating: 4.9,
-                verifiedReviewsCount: 142,
-                pricePerHour: 70.000,
-                address: 'Av. Las Palmas #45',
-                avatar: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80',
-                badge: 'Hospital 24H',
-                availableSlots: ['09:00', '10:30', '14:00', '16:30']
-            },
-            {
-                id: 'prov-2',
-                name: 'Camila Ríos - Pet Stylist Premium',
-                specialty: 'Peluquería',
-                distanceKm: 3.2,
-                rating: 4.8,
-                verifiedReviewsCount: 89,
-                pricePerHour: 60.000,
-                address: 'Calle San Juan #12',
-                avatar: 'https://images.unsplash.com/photo-1581888227599-779811939961?auto=format&fit=crop&w=300&q=80',
-                badge: 'Grooming Master',
-                availableSlots: ['11:00', '12:00', '15:00', '17:00']
-            },
-            {
-                id: 'prov-3',
-                name: 'Carlos Mendoza - Paseos Urbanos Pro',
-                specialty: 'Paseador',
-                distanceKm: 0.9,
-                rating: 4.95,
-                verifiedReviewsCount: 210,
-                pricePerHour: 20.000,
-                address: 'Zona Centro y Parques',
-                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-                badge: 'GPS en Vivo',
-                availableSlots: ['08:00', '09:00', '16:00', '17:30']
-            },
-            {
-                id: 'prov-4',
-                name: 'Resort & Guardería El Campero',
-                specialty: 'Guardería',
-                distanceKm: 8.4,
-                rating: 4.7,
-                verifiedReviewsCount: 65,
-                pricePerHour: 10.000,
-                address: 'Km 5 Vía Campestre',
-                avatar: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=300&q=80',
-                badge: 'Área Abierta 2000m²',
-                availableSlots: ['08:00', '10:00', '14:00']
-            },
-            {
-                id: 'prov-5',
-                name: 'Dra. Elena Gómez - Canis & Felis',
-                specialty: 'Veterinaria',
-                distanceKm: 5.1,
-                rating: 4.9,
-                verifiedReviewsCount: 118,
-                pricePerHour: 90.000,
-                address: 'Transversal 7 #88',
-                avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=300&q=80',
-                badge: 'Cirugía Avanzada',
-                availableSlots: ['10:00', '11:30', '15:30']
-            },
-            {
-                id: 'prov-6',
-                name: 'Mateo Ortiz - Adiestramiento Positivo',
-                specialty: 'Adiestramiento',
-                distanceKm: 4.0,
-                rating: 4.85,
-                verifiedReviewsCount: 74,
-                pricePerHour: 35.000,
-                address: 'A Domicilio / Parques',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-                badge: 'Etología Clínica',
-                availableSlots: ['09:00', '13:00', '16:00']
-            }
-        ];
-
-        // 2. Mis Mascotas (Ficha Clínica & Comportamental)
-        let petsData = [
-            {
-                id: 'pet-1',
-                name: 'Rocky',
-                species: 'Perro',
-                breed: 'Beagle',
-                age: 4,
-                healthAlerts: 'Sensibilidad cutánea, vacunación completa',
-                sociability: 'Alta (Muy amigable)',
-                weight: 14.2,
-                requirements: 'Usar arnés de pecho para paseos por tendencia a tirar de la correa.'
-            },
-            {
-                id: 'pet-2',
-                name: 'Luna',
-                species: 'Gato',
-                breed: 'Siamés',
-                age: 2,
-                healthAlerts: 'Intolerancia al salmón',
-                sociability: 'Baja (Nervioso/Reactivo)',
-                weight: 4.1,
-                requirements: 'Requiere transportín cubierto durante traslados para reducir estrés.'
-            }
-        ];
-
-        // 3. Citas / Reservas Generadas (Guardadas en memoria)
-        let appointmentsData = [];
-
+        providersData = PetCareDB.getProviders();
+        petsData = PetCareDB.getPets();
+        appointmentsData = PetCareDB.getAppointments();
+        
         // Estado del Modal de Reserva Activo
         let currentBookingState = {
             providerId: null,
@@ -720,7 +610,7 @@
             }
 
             // SIMULACIÓN DE BLOQUEO DE CONCURRENCIA EN TIEMPO REAL
-            const concurrencyCheck = appointmentsData.some(app => 
+            const concurrencyCheck = PetCareDB.isSlotAvailable(app => 
                 app.providerId === provider.id && 
                 app.date === selectedDate && 
                 app.time === currentBookingState.selectedSlot
@@ -748,8 +638,9 @@
                 createdAt: new Date().toLocaleTimeString()
             };
 
-            appointmentsData.push(newAppointment);
-
+            PetCareDB.createAppointment(newAppointment);
+           
+            appointmentsData = PetCareDB.getAppointments();
             closeBookingModal();
             updateStats();
             showToast(`¡Reserva confirmada con exito para ${pet.name}!`, "success");
@@ -758,7 +649,7 @@
             applyFilters();
         }
 
-
+        
         // ==========================================
         // FICHA MÉDICA & COMPORTAMENTAL
         // ==========================================
@@ -876,10 +767,10 @@
 
             if (petId) {
                 const index = petsData.findIndex(p => p.id === petId);
-                petsData[index] = petPayload;
+                petsData[index] = PetCareDB.upsertPet(petPayload);
                 showToast("Ficha médica actualizada correctamente.", "success");
             } else {
-                petsData.push(petPayload);
+                petsData = PetCareDB.upsertPet(petPayload);
                 showToast("Nueva mascota añadida a tu perfil.", "success");
             }
 

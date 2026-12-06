@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PetCare - Dashboard del Proveedor</title>
+    <script src="storage.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -340,109 +341,7 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        // ==========================================
-        // BASE DE DATOS MOCK DEL PROVEEDOR
-        // ==========================================
-        let mockAppointments = [
-            {
-                id: 'APP-101',
-                ownerName: 'Laura Gómez',
-                ownerContact: '+57 311 456 7890',
-                pet: {
-                    id: 'PET-88',
-                    name: 'Rocky',
-                    species: 'Perro',
-                    breed: 'Beagle',
-                    age: 4,
-                    weight: 14.2,
-                    healthAlerts: 'Sensibilidad cutánea, soplo cardíaco grado I leve. Sensible a la penicilina.',
-                    sociability: 'Alta (Muy amigable)',
-                    requirements: 'Usar arnés de pecho para paseos por tendencia a tirar de la correa. Recompensar con premios blandos.',
-                    vaccinesUpToDate: true
-                },
-                service: 'Consulta Veterinaria General',
-                date: '2026-11-02',
-                time: '09:00 AM',
-                status: 'Pendiente', // Pendiente, Confirmada, En curso, Finalizada, Cancelada
-                price: 45,
-                notesHistory: [
-                    { date: '2026-05-10', text: 'Limpieza dental preventiva realizada. Sin complicaciones.' }
-                ]
-            },
-            {
-                id: 'APP-102',
-                ownerName: 'Carlos Ruiz',
-                ownerContact: '+57 300 987 6543',
-                pet: {
-                    id: 'PET-92',
-                    name: 'Luna',
-                    species: 'Gato',
-                    breed: 'Siamés',
-                    age: 2,
-                    weight: 4.1,
-                    healthAlerts: 'Intolerancia severa a proteínas de salmón.',
-                    sociability: 'Baja (Nervioso / Reactivo)',
-                    requirements: 'Transportín cubierto con manta oscura. Evitar contacto visual directo inmediato para reducir ansiedad.',
-                    vaccinesUpToDate: true
-                },
-                service: 'Perfil Lipídico & Examen Clínico',
-                date: '2026-11-02',
-                time: '10:30 AM',
-                status: 'Confirmada',
-                price: 60,
-                notesHistory: []
-            },
-            {
-                id: 'APP-103',
-                ownerName: 'Mariana Silva',
-                ownerContact: '+57 320 111 2233',
-                pet: {
-                    id: 'PET-104',
-                    name: 'Thor',
-                    species: 'Perro',
-                    breed: 'Rottweiler',
-                    age: 5,
-                    weight: 42.0,
-                    healthAlerts: 'Displasia de cadera leve en extremidad posterior derecha.',
-                    sociability: 'Media (Macho Dominante)',
-                    requirements: 'Uso obligatorio de bozal de canasta en sala de espera. Manejo por un solo profesional.',
-                    vaccinesUpToDate: true
-                },
-                service: 'Paseo de Rehabilitación Física',
-                date: '2026-11-02',
-                time: '02:00 PM',
-                status: 'En curso',
-                price: 35,
-                notesHistory: [
-                    { date: '2026-10-15', text: 'Respondió bien a hidroterapia. Mantener caminatas cortas.' }
-                ]
-            },
-            {
-                id: 'APP-104',
-                ownerName: 'Andrés Castro',
-                ownerContact: '+57 315 777 8899',
-                pet: {
-                    id: 'PET-55',
-                    name: 'Milo',
-                    species: 'Gato',
-                    breed: 'Persa',
-                    age: 6,
-                    weight: 5.0,
-                    healthAlerts: 'Ninguna registrada.',
-                    sociability: 'Alta (Tranquilo)',
-                    requirements: 'Ninguno especial.',
-                    vaccinesUpToDate: true
-                },
-                service: 'Corte de Uñas & Higiene',
-                date: '2026-11-01',
-                time: '11:00 AM',
-                status: 'Finalizada',
-                price: 30,
-                notesHistory: [
-                    { date: '2026-11-01', text: 'Sesión completada exitosamente. Corte de uñas y cepillado sin estrés.' }
-                ]
-            }
-        ];
+        const mockAppointments = PetCareDB.getAppointments();
 
         let currentFilter = 'ALL';
 
@@ -600,8 +499,10 @@
             const app = mockAppointments.find(a => a.id === appId);
             if (app) {
                 app.status = newStatus;
+                PetCareDB.updateAppointmentStatus(appId, newStatus);
                 showToast(`Cita ${appId} actualizada a estado: ${newStatus}`, 'success');
                 renderAppointments();
+                mockAppointments = PetCareDB.getAppointments();
                 updateMetrics();
             }
         }
@@ -704,15 +605,13 @@
 
                 const fullNoteText = `[Clínica]: ${clinical} | [Conducta]: ${behavioral || 'Normal'} | [Rec]: ${recommendations || 'Ninguna'}`;
 
-                // Agregar al historial de notas
-                app.notesHistory.push({
+                PetCareDB.addPostServiceNote(appId, { 
                     date: new Date().toISOString().split('T')[0],
                     text: fullNoteText
                 });
 
                 // Cambiar estado a Finalizada
                 app.status = 'Finalizada';
-
                 showToast(`Servicio finalizado y notas añadidas a la ficha de ${app.pet.name}`, 'success');
                 closePostServiceModal();
                 renderAppointments();

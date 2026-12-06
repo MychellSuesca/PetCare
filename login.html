@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inicio de Sesión - PetCare</title>
     <!-- Tailwind CSS -->
+    <script src="storage.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -228,11 +229,16 @@
 
         // REDIRECCIÓN SEGÚN ROL
         function redirectUser() {
+            const email = document.getElementById('email-input')?.value || '';
+            const phone = document.getElementById('phone-input')?.value || '';
+            PetCareDB.setSession({
+                role: currentRole,
+                method: currentAuthTab,
+                identifier: currentAuthTab === 'EMAIL' ? email : phone
+            });
             const destination = currentRole === 'OWNER' ? 'index.html' : 'proveedor.html';
-            showToast(`¡Sesión iniciada! Redirigiendo a ${currentRole === 'OWNER' ? 'Portal Propietario' : 'Portal Proveedor'}...`, 'success');
-            setTimeout(() => {
-                window.location.href = destination;
-            }, 1200);
+            showToast(`¡Sesión iniciada! Redirigiendo...`, 'success');
+            setTimeout(() => { window.location.href = destination; }, 1000);
         }
 
         // LOGIC FORMULARIO EMAIL
